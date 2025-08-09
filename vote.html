@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Online Voting System</title>
+    <!-- <link rel="stylesheet" href="/CSS/style.css"> -->
+</head>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+:root {
+    --bg-color: rgba(83, 191, 241, 0.7);
+    --text-color: #333;
+    --card-bg: #ffffff;
+    --button-bg: #4CAF50;
+    --button-hover: #45a049;
+    --reset-btn-bg: #E91E63;
+}
+
+.dark-mode {
+    --bg-color: #1a1a1a;
+    --text-color: #f3f4f6;
+    --card-bg: #2a2a2a;
+    --button-bg: #3b7a57;
+    --button-hover: #336a4c;
+    --reset-btn-bg: #FF5722;
+}
+
+.theme-toggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+}
+
+.container {
+    background: var(--card-bg);
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 700px;
+    padding: 20px;
+    margin: 20px;
+    text-align: center;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+table, th, td {
+    border: 1px solid var(--text-color);
+}
+
+th, td {
+    padding: 10px;
+    text-align: center;
+}
+
+.submit-btn, .reset-btn {
+    background-color: var(--button-bg);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+.reset-btn {
+    background-color: var(--reset-btn-bg);
+}
+
+.submit-btn:hover, .reset-btn:hover {
+    background-color: var(--button-hover);
+    transform: scale(1.05);
+}
+
+canvas {
+    margin-top: 20px;
+}
+
+.result {
+    margin-top: 20px;
+    font-size: 16px;
+}
+
+.reset-section {
+    margin-top: 20px;
+}
+
+</style>
+<body>
+    <div class="theme-toggle">
+        <button id="themeToggleBtn">Switch to Dark Mode</button>
+    </div>
+    <div class="container">
+        <h1> Online Voting System</h1>
+        <p>Select your candidate and cast your vote:</p>
+        <form id="voteForm">
+            <div class="option">
+                <input type="radio" id="candidate1" name="candidate" value="Candidate 1">
+                <label for="candidate1">Candidate 1</label>
+            </div>
+            <div class="option">
+                <input type="radio" id="candidate2" name="candidate" value="Candidate 2">
+                <label for="candidate2">Candidate 2</label>
+            </div>
+            <div class="option">
+                <input type="radio" id="candidate3" name="candidate" value="Candidate 3">
+                <label for="candidate3">Candidate 3</label>
+            </div>
+            <div class="option">
+                <input type="radio" id="candidate4" name="candidate" value="Candidate 4">
+                <label for="candidate4">Candidate 4</label>
+            </div>
+            <div class="option">
+                <input type="radio" id="candidate5" name="candidate" value="Candidate 5">
+                <label for="candidate5">Candidate 5</label>
+            </div>
+            <div class="option">
+                <input type="radio" id="candidate6" name="candidate" value="Candidate 6">
+                <label for="candidate6">Candidate 6</label>
+            </div>
+            <button type="submit" class="submit-btn">Submit Vote</button>
+        </form>
+        <div id="result" class="result"></div>
+
+        <h2>Live Poll Results</h2>
+        <canvas id="pollChart" width="400" height="200"></canvas>
+
+        <h2>Detailed Live Poll Table</h2>
+        <table id="pollTable">
+            <thead>
+                <tr>
+                    <th>Candidate</th>
+                    <th>Votes</th>
+                    <th>Percentage</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Table rows will be dynamically updated -->
+            </tbody>
+        </table>
+
+        <div class="reset-section">
+            <button id="resetPollBtn" class="reset-btn">Reset Poll</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+let pollResults = {
+    "Candidate 1": 0,
+    "Candidate 2": 0,
+    "Candidate 3": 0,
+    "Candidate 4": 0,
+    "Candidate 5": 0,
+    "Candidate 6": 0,
+};
+
+// Chart initialization
+const ctx = document.getElementById('pollChart').getContext('2d');
+let pollChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: Object.keys(pollResults),
+        datasets: [{
+            label: 'Votes',
+            data: Object.values(pollResults),
+            backgroundColor: ['#4CAF50', '#2196F3', '#FF9800', '#E91E63', '#FFC107', '#00BCD4'],
+        }],
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    label: function (context) {
+                        const totalVotes = Object.values(pollResults).reduce((a, b) => a + b, 0);
+                        const percentage = totalVotes > 0 ? ((context.raw / totalVotes) * 100).toFixed(2) : 0;
+                        return `${context.raw} votes (${percentage}%)`;
+                    },
+                },
+            },
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+            },
+        },
+    },
+});
+
+// Form submission handling
+document.getElementById('voteForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const selectedOption = document.querySelector('input[name="candidate"]:checked');
+    if (selectedOption) {
+        pollResults[selectedOption.value]++;
+        updateChartAndTable();
+        document.getElementById('result').textContent = `You voted for ${selectedOption.value}`;
+    } else {
+        document.getElementById('result').textContent = 'Please select a candidate!';
+    }
+});
+
+// Update chart and table
+function updateChartAndTable() {
+    pollChart.data.datasets[0].data = Object.values(pollResults);
+    pollChart.update();
+    updateTable();
+}
+
+// Update table
+function updateTable() {
+    const tableBody = document.getElementById('pollTable').querySelector('tbody');
+    tableBody.innerHTML = ''; // Clear existing rows
+    const totalVotes = Object.values(pollResults).reduce((a, b) => a + b, 0);
+
+    Object.keys(pollResults).forEach(candidate => {
+        const votes = pollResults[candidate];
+        const percentage = totalVotes > 0 ? ((votes / totalVotes) * 100).toFixed(2) : 0;
+        const row = `<tr>
+            <td>${candidate}</td>
+            <td>${votes}</td>
+            <td>${percentage}%</td>
+        </tr>`;
+        tableBody.innerHTML += row;
+    });
+}
+
+// Theme toggle
+document.getElementById('themeToggleBtn').addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+});
+
+// Reset poll
+document.getElementById('resetPollBtn').addEventListener('click', () => {
+    pollResults = Object.keys(pollResults).reduce((acc, key) => {
+        acc[key] = 0;
+        return acc;
+    }, {});
+    updateChartAndTable();
+    document.getElementById('result').textContent = 'Poll has been reset.';
+});
+
+// Initialize table
+updateTable();
+
+
+
+
+    </script>
+</body>
+</html>
+
